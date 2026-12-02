@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>stromen.se</title>
+<style>
+  :root {
+    --fg: #f5f5f5;
+    --dim: #6b6b6b;
+    --c1: #00fff0;
+    --c2: #ff2a6d;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    background: #050505;
+    color: var(--fg);
+    font-family: "JetBrains Mono", "Fira Code", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    cursor: default;
+  }
+
+  /* CRT scanlines + vignette */
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(255,255,255,0.035) 0px,
+      rgba(255,255,255,0.035) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    pointer-events: none;
+    z-index: 3;
+  }
+  body::after {
+    content: "";
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.85) 100%);
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  /* moving scan bar */
+  .scanbar {
+    position: fixed; left: 0; right: 0; height: 120px;
+    background: linear-gradient(to bottom, transparent, rgba(255,255,255,0.04), transparent);
+    animation: scan 6s linear infinite;
+    pointer-events: none;
+    z-index: 2;
+  }
+  @keyframes scan {
+    from { top: -120px; }
+    to   { top: 100%; }
+  }
+
+  canvas#noise {
+    position: fixed; inset: 0;
+    width: 100%; height: 100%;
+    opacity: 0.06;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  main {
+    position: relative;
+    z-index: 5;
+    text-align: center;
+    animation: flicker 5s infinite;
+  }
+
+  .glitch {
+    position: relative;
+    display: inline-block;
+    font-size: clamp(4rem, 18vw, 14rem);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    text-transform: lowercase;
+    text-shadow: 0 0 18px rgba(255,255,255,0.35);
+  }
+  .glitch::before,
+  .glitch::after {
+    content: attr(data-text);
+    position: absolute; inset: 0;
+    background: #050505;
+    overflow: hidden;
+  }
+  .glitch::before {
+    left: 3px;
+    text-shadow: -3px 0 var(--c2);
+    animation: slice-a 2.6s infinite linear alternate-reverse;
+  }
+  .glitch::after {
+    left: -3px;
+    text-shadow: 3px 0 var(--c1);
+    animation: slice-b 3.1s infinite linear alternate-reverse;
+  }
+
+  @keyframes slice-a {
+    0%   { clip-path: inset(12% 0 78% 0); transform: translate(-4px, 0); }
+    10%  { clip-path: inset(64% 0 20% 0); transform: translate(4px, 0); }
+    20%  { clip-path: inset(38% 0 48% 0); transform: translate(-2px, 0); }
+    30%  { clip-path: inset(85% 0 4% 0);  transform: translate(3px, 0); }
+    40%  { clip-path: inset(5% 0 88% 0);  transform: translate(-5px, 0); }
+    50%  { clip-path: inset(50% 0 41% 0); transform: translate(2px, 0); }
+    60%  { clip-path: inset(22% 0 66% 0); transform: translate(-3px, 0); }
+    70%  { clip-path: inset(73% 0 14% 0); transform: translate(5px, 0); }
+    80%  { clip-path: inset(31% 0 60% 0); transform: translate(-1px, 0); }
+    90%  { clip-path: inset(92% 0 1% 0);  transform: translate(4px, 0); }
+    100% { clip-path: inset(44% 0 47% 0); transform: translate(-4px, 0); }
+  }
+  @keyframes slice-b {
+    0%   { clip-path: inset(70% 0 10% 0); transform: translate(3px, 0); }
+    10%  { clip-path: inset(8% 0 80% 0);  transform: translate(-3px, 0); }
+    20%  { clip-path: inset(55% 0 33% 0); transform: translate(5px, 0); }
+    30%  { clip-path: inset(18% 0 70% 0); transform: translate(-4px, 0); }
+    40%  { clip-path: inset(90% 0 2% 0);  transform: translate(2px, 0); }
+    50%  { clip-path: inset(35% 0 52% 0); transform: translate(-2px, 0); }
+    60%  { clip-path: inset(62% 0 25% 0); transform: translate(4px, 0); }
+    70%  { clip-path: inset(3% 0 90% 0);  transform: translate(-5px, 0); }
+    80%  { clip-path: inset(47% 0 40% 0); transform: translate(1px, 0); }
+    90%  { clip-path: inset(80% 0 12% 0); transform: translate(-3px, 0); }
+    100% { clip-path: inset(26% 0 63% 0); transform: translate(3px, 0); }
+  }
+
+  /* occasional hard glitch burst, toggled by JS */
+  .glitch.burst {
+    animation: burst 0.25s steps(2) 1;
+  }
+  @keyframes burst {
+    0%   { transform: translate(0, 0) skewX(0deg); filter: none; }
+    25%  { transform: translate(-8px, 2px) skewX(-12deg); filter: contrast(2); }
+    50%  { transform: translate(6px, -3px) skewX(8deg); }
+    75%  { transform: translate(-3px, 1px) skewX(-4deg); filter: invert(1); }
+    100% { transform: translate(0, 0) skewX(0deg); filter: none; }
+  }
+
+  @keyframes flicker {
+    0%, 19%, 21%, 62%, 64%, 100% { opacity: 1; }
+    20% { opacity: 0.75; }
+    63% { opacity: 0.85; }
+  }
+
+  .prompt {
+    margin-top: 2rem;
+    font-size: clamp(0.85rem, 2.2vw, 1.1rem);
+    color: var(--dim);
+    letter-spacing: 0.08em;
+    min-height: 1.4em;
+  }
+  .prompt .host { color: var(--fg); }
+  .cursor {
+    display: inline-block;
+    width: 0.6em; height: 1.1em;
+    margin-left: 2px;
+    vertical-align: text-bottom;
+    background: var(--fg);
+    animation: blink 1s steps(1) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .glitch::before, .glitch::after, main, .scanbar, .cursor { animation: none; }
+    .glitch::before, .glitch::after { display: none; }
+  }
+</style>
+</head>
+<body>
+  <canvas id="noise"></canvas>
+  <div class="scanbar"></div>
+
+  <main>
+    <h1 class="glitch" data-text="hello" id="title">hello</h1>
+    <p class="prompt"><span id="typed"></span><span class="cursor"></span></p>
+  </main>
+
+<script>
+(() => {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const title = document.getElementById('title');
+  const WORD = 'hello';
+  const GLYPHS = '!<>-_\\/[]{}—=+*^?#01ABCDEFabcdef$%&@';
+
+  // --- scramble effect: randomly decode the word now and then ---
+  function scramble(done) {
+    let frame = 0;
+    const total = 18;
+    const tick = () => {
+      let out = '';
+      for (let i = 0; i < WORD.length; i++) {
+        const settleAt = (i + 1) * (total / WORD.length);
+        out += frame >= settleAt ? WORD[i] : GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+      }
+      title.textContent = out;
+      title.dataset.text = out;
+      frame++;
+      if (frame <= total) requestAnimationFrame(() => setTimeout(tick, 35));
+      else { title.textContent = WORD; title.dataset.text = WORD; done && done(); }
+    };
+    tick();
+  }
+
+  function burst() {
+    title.classList.remove('burst');
+    void title.offsetWidth; // restart animation
+    title.classList.add('burst');
+  }
+
+  function loop() {
+    const r = Math.random();
+    if (r < 0.45) burst();
+    else scramble();
+    setTimeout(loop, 1800 + Math.random() * 3200);
+  }
+
+  // --- typed terminal line ---
+  const typed = document.getElementById('typed');
+  const lines = [
+    'root@<span class="host">stromen.se</span>:~$ whoami',
+    'root@<span class="host">stromen.se</span>:~$ ./hello --world',
+    'root@<span class="host">stromen.se</span>:~$ cat /dev/urandom | grep hello',
+  ];
+  function typeLine(idx) {
+    const html = lines[idx % lines.length];
+    // split into visible chars while keeping the span intact
+    const tmp = document.createElement('div');
+    tmp.innerHTML = html;
+    const plain = tmp.textContent;
+    let i = 0;
+    const step = () => {
+      const shown = plain.slice(0, i);
+      // re-highlight host if present
+      typed.innerHTML = shown.replace('stromen.se', '<span class="host">stromen.se</span>');
+      if (i < plain.length) { i++; setTimeout(step, 45 + Math.random() * 60); }
+      else setTimeout(() => erase(idx), 2200);
+    };
+    step();
+  }
+  function erase(idx) {
+    let text = typed.textContent;
+    const step = () => {
+      text = text.slice(0, -1);
+      typed.innerHTML = text.replace('stromen.se', '<span class="host">stromen.se</span>');
+      if (text.length) setTimeout(step, 18);
+      else setTimeout(() => typeLine(idx + 1), 400);
+    };
+    step();
+  }
+
+  // --- film-grain noise ---
+  const canvas = document.getElementById('noise');
+  const ctx = canvas.getContext('2d');
+  function resize() {
+    canvas.width = Math.ceil(window.innerWidth / 2);
+    canvas.height = Math.ceil(window.innerHeight / 2);
+  }
+  function grain() {
+    const { width: w, height: h } = canvas;
+    const img = ctx.createImageData(w, h);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const v = Math.random() * 255;
+      d[i] = d[i + 1] = d[i + 2] = v;
+      d[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    setTimeout(() => requestAnimationFrame(grain), 70);
+  }
+
+  if (reduce) {
+    typed.innerHTML = lines[0];
+    return;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+  grain();
+  scramble(() => setTimeout(loop, 1500));
+  typeLine(0);
+})();
+</script>
+</body>
+</html>
