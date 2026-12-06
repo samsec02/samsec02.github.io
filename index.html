@@ -67,6 +67,8 @@
     margin-top: 2.5rem;
   }
   .project { margin-top: 0.5rem; }
+  .project-title { display: flex; align-items: center; gap: 0.5rem; }
+  .project-title img { width: 1.1em; height: 1.1em; }
   .project p { color: var(--dim); }
   .features { margin-top: 0.7rem; color: var(--dim); font-size: 0.85rem; }
   .features li::before { content: "+ "; color: var(--fg); }
@@ -124,7 +126,10 @@
 
   <h2>projects</h2>
   <div class="project">
-    <a href="https://github.com/samsec02/tile">tile</a>
+    <div class="project-title">
+      <img src="tile-logo.svg" alt="" aria-hidden="true">
+      <a href="https://github.com/samsec02/tile">tile</a>
+    </div>
     <p>
       My own Linux "setup". One bash script that installs Arch with
       Hyprland straight from the ISO. Technically not a distro, but at
