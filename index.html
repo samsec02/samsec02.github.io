@@ -68,6 +68,8 @@
   }
   .project { margin-top: 0.5rem; }
   .project p { color: var(--dim); }
+  .features { margin-top: 0.7rem; color: var(--dim); font-size: 0.85rem; }
+  .features li::before { content: "+ "; color: var(--fg); }
 
   .cmd {
     display: flex;
@@ -112,7 +114,7 @@
   <h1>samuel ström</h1>
   <p class="bio">
     Last-year IT student in Network &amp; Systems Administration (NSA)
-    at the University of Skövde. Bid nerd in everything IT related. 
+    at the University of Skövde. Big nerd in everything IT related.
   </p>
 
   <ul>
@@ -124,12 +126,20 @@
   <div class="project">
     <a href="https://github.com/samsec02/tile">tile</a>
     <p>
-      My own Linux "setup". It installs straight from the Arch ISO
-      and keeps itself up to date with its own updater. Not quite a distro,
-      just Linux the way I want it.
+      My own Linux "setup". One bash script that installs Arch with
+      Hyprland straight from the ISO. Technically not a distro, but at
+      this point it's very close to one.
     </p>
+    <ul class="features">
+      <li>encrypted disk (LUKS2) with Btrfs snapshots</li>
+      <li>optional CachyOS kernel, Arch's kept as backup</li>
+      <li>signed updates with tile-update</li>
+      <li>health check that tells you the fix: tile-doctor</li>
+      <li>encrypted DNS, firewall, root locked. All by default. t</li>
+      <li>10 themes, generated wallpapers, 34-app picker</li>
+    </ul>
     <div class="cmd">
-      <code id="cmd">curl -fsSL https://arch.stromen.se/tile.sh | bash</code>
+      <code id="cmd">curl -LO https://arch.stromen.se/tile.sh &amp;&amp; bash tile.sh</code>
       <button type="button" id="copy">copy</button>
     </div>
   </div>
